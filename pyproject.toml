@@ -1,0 +1,34 @@
+[build-system]
+requires = ["setuptools>=68", "wheel"]
+build-backend = "setuptools.build_meta"
+
+[project]
+name = "sms-mcp"
+version = "0.1.0"
+description = "Read-only SMS/iMessage MCP server with Fwrd webhook ingestion"
+readme = "README.md"
+requires-python = ">=3.11"
+dependencies = [
+    "mcp>=1.25.0,<2",
+]
+
+[project.scripts]
+sms-mcp = "sms_mcp.main:main"
+
+[tool.setuptools.packages.find]
+include = ["sms_mcp*"]
+
+[tool.setuptools.package-data]
+sms_mcp = ["migrations/*.sql"]
+
+[dependency-groups]
+dev = [
+    "pytest>=8.3.0",
+    "pytest-asyncio>=0.25.0",
+    "httpx>=0.28.0",
+]
+
+[tool.pytest.ini_options]
+testpaths = ["tests"]
+asyncio_mode = "auto"
+asyncio_default_fixture_loop_scope = "function"
