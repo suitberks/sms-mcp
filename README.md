@@ -1,43 +1,43 @@
 ## sms-mcp
 
-Read-only MCP server for incoming iPhone SMS/iMessage records forwarded via [Fwrd](https://www.fwrdsms.com/guides/webhook).
-Designed to run behind [`mcp-gateway`](https://github.com/suitberks/mcp-gateway) on Dokploy with no public domain of its own.
+Read-only MCP server for incoming iPhone SMS and iMessage records forwarded from Fwrd.
+Deployed on Dokploy without a public domain; reachable only through `mcp-gateway`.
 
 ---
 
 ### Endpoints
 
-| Route | Auth | Purpose |
+| Route | Auth | What it does |
 |---|---|---|
-| `POST /webhook` | `Authorization: Bearer $SMS_WEBHOOK_TOKEN` (or `X-Webhook-Token`) | Receives Fwrd JSON POSTs (`content`, `text`, optional `sender`, optional `Idempotency-Key`) |
+| `POST /webhook` | `Authorization: Bearer $SMS_WEBHOOK_TOKEN` or `X-Webhook-Token` | Accepts Fwrd JSON (`content`, `text`, optional `sender`, `Idempotency-Key`) and stores it in SQLite |
 | `/mcp` | `Authorization: Bearer $SMS_MCP_HTTP_TOKEN` | Read-only MCP Streamable HTTP endpoint |
-| `GET /healthz` | Internal only (not exposed by gateway) | SQLite liveness check |
+| `GET /healthz` | Internal only | Checks SQLite connectivity; not exposed by the gateway |
 
-`SMS_MCP_HTTP_TOKEN` and `SMS_WEBHOOK_TOKEN` must each be at least 32 printable ASCII characters and distinct.
+Both tokens must be at least 32 printable ASCII characters and distinct; the server refuses to start otherwise.
+Access logs are disabled, and message content, senders and tokens are never written to logs.
 
-### MCP tools (read-only)
+### Tools
 
-| Tool | Purpose |
+| Tool | What it returns |
 |---|---|
-| `list_messages` | Recent messages (newest first) with period (`since`/`until`), `sender`, and cursor pagination |
-| `search_messages` | Full-text (FTS5) + substring search with period, sender, and pagination |
-| `list_senders` | Distinct senders ordered by most recent message with counts and timestamps |
-| `get_sender_history` | Message history for a specific sender (case-insensitive and phone-format-normalized) |
+| `list_messages` | Recent messages (newest first) with `since`/`until`, `sender`, and `before_id`/`after_id` pagination |
+| `search_messages` | Full-text (FTS5) and substring search with optional period, sender, and pagination |
+| `list_senders` | Distinct senders ordered by latest message with counts and timestamps |
+| `get_sender_history` | Message history for one sender (case-insensitive and phone-normalized) |
 | `get_messages_after` | Chronological feed strictly after `cursor_id` for periodic summaries |
-| `get_message` | Fetch one message by numeric ID |
+| `get_message` | Single message by ID |
 
-### Security
+All tools are read-only and return JSON tagged as untrusted external data with control and invisible Unicode characters stripped.
+When `SMS_REDACT_SECRETS=true` (default), one-time codes, passwords, PINs and auth links are redacted before storage and indexing.
 
-- Read-only MCP surface (`readOnlyHint=true`); webhook ingestion uses a separate token.
-- One-time verification codes, passwords, PINs, and auth links are redacted before storage when `SMS_REDACT_SECRETS=true` (default), so neither reads nor FTS5 searches can expose them.
-- Message text and sender labels are stripped of control/invisible Unicode characters and returned inside JSON marked as untrusted external data.
-- Uvicorn access logging is disabled; message content, senders, and tokens are never written to logs.
-- All data stays local in SQLite (`/app/data/sms.db`, WAL mode + versioned SQL migrations in `sms_mcp/migrations/`).
+### Storage
 
-### Local development
+Messages live in SQLite at `SMS_DB_PATH` (`/app/data/sms.db`, Dokploy volume `sms-mcp-data`) with WAL mode and FTS5.
+Versioned SQL migrations in `sms_mcp/migrations/` run automatically on startup.
 
-```sh
-uv venv && source .venv/bin/activate
-uv pip install -e . --group dev
-just test
+### Commands
+
+```
+just test       # run unit and end-to-end HTTP/MCP tests
+just build      # build the production Docker image
 ```
