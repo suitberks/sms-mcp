@@ -1,6 +1,6 @@
 ## sms-mcp
 
-Read-only MCP server for incoming iPhone SMS and iMessage records forwarded from Fwrd.
+Read-only MCP server for incoming iPhone SMS and iMessage records posted via Apple Shortcuts webhook.
 Deployed on Dokploy without a public domain; reachable only through `mcp-gateway`.
 
 ---
@@ -9,7 +9,7 @@ Deployed on Dokploy without a public domain; reachable only through `mcp-gateway
 
 | Route | Auth | What it does |
 |---|---|---|
-| `POST /webhook` | `Authorization: Bearer $SMS_WEBHOOK_TOKEN` or `X-Webhook-Token` | Accepts Fwrd JSON (`content`, `text`, optional `sender`, `Idempotency-Key`) and stores it in SQLite |
+| `POST /webhook` | `Authorization: Bearer $SMS_WEBHOOK_TOKEN` or `X-Webhook-Token` | Accepts JSON (`text` or `content`, optional `sender`, optional `Idempotency-Key`) and stores it in SQLite |
 | `/mcp` | `Authorization: Bearer $SMS_MCP_HTTP_TOKEN` | Read-only MCP Streamable HTTP endpoint |
 | `GET /healthz` | Internal only | Checks SQLite connectivity; not exposed by the gateway |
 

@@ -5,7 +5,7 @@ build-backend = "setuptools.build_meta"
 [project]
 name = "sms-mcp"
 version = "0.1.0"
-description = "Read-only SMS/iMessage MCP server with Fwrd webhook ingestion"
+description = "Read-only SMS/iMessage MCP server with HTTP webhook ingestion"
 readme = "README.md"
 requires-python = ">=3.11"
 dependencies = [

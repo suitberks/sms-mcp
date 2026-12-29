@@ -195,7 +195,7 @@ class MessageStore:
         raw_text: str,
         raw_sender: str | None = None,
         idempotency_key: str | None = None,
-        source: str = "fwrd",
+        source: str = "webhook",
         received_at: datetime | None = None,
     ) -> IngestResult:
         """Persist an incoming message with idempotency and duplicate protection."""

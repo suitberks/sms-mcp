@@ -30,13 +30,13 @@ def test_idempotency_key_and_fallback_dedup(tmp_path: Path) -> None:
     first = store.ingest(
         raw_text="Delivery today",
         raw_sender="Ozon",
-        idempotency_key="fwrd-1",
+        idempotency_key="msg-1",
         received_at=t0,
     )
     dup_key = store.ingest(
         raw_text="Delivery today",
         raw_sender="Ozon",
-        idempotency_key="fwrd-1",
+        idempotency_key="msg-1",
         received_at=t0 + timedelta(hours=1),
     )
     assert dup_key.duplicate is True

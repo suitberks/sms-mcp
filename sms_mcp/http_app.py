@@ -139,7 +139,7 @@ def create_app(config: Config, store: MessageStore | None = None) -> Starlette:
                     raw_text=raw_text,
                     raw_sender=raw_sender,
                     idempotency_key=idempotency_key,
-                    source="fwrd",
+                    source="webhook",
                 )
             )
         except ValueError:

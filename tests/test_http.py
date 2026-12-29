@@ -1,4 +1,4 @@
-"""End-to-end ASGI tests for auth isolation, Fwrd webhook, logging hygiene, and MCP tools."""
+"""End-to-end ASGI tests for auth isolation, webhook ingestion, logging hygiene, and MCP tools."""
 
 import json
 import logging
@@ -63,7 +63,7 @@ def test_config_rejects_missing_short_or_identical_tokens() -> None:
 
 
 @pytest.mark.asyncio
-async def test_webhook_auth_fwrd_compat_dedup_and_log_hygiene(
+async def test_webhook_auth_payload_compat_dedup_and_log_hygiene(
     tmp_path: Path, caplog: pytest.LogCaptureFixture
 ) -> None:
     app = create_app(_make_config(tmp_path))
@@ -110,13 +110,13 @@ async def test_webhook_auth_fwrd_compat_dedup_and_log_hygiene(
                 )
             ).status_code == 413
 
-            # Standard Fwrd payload with Idempotency-Key and optional sender
+            # Webhook payload with Idempotency-Key and optional sender
             secret_sms = "Your verification code is 918273. Do not share."
             r1 = await client.post(
                 "/webhook",
                 headers={
                     "Authorization": f"Bearer {WEBHOOK_TOKEN}",
-                    "Idempotency-Key": "fwrd-msg-001",
+                    "Idempotency-Key": "msg-001",
                 },
                 json={"content": secret_sms, "text": secret_sms, "sender": "AuthBank"},
             )
@@ -129,7 +129,7 @@ async def test_webhook_auth_fwrd_compat_dedup_and_log_hygiene(
                 "/webhook",
                 headers={
                     "Authorization": f"Bearer {WEBHOOK_TOKEN}",
-                    "Idempotency-Key": "fwrd-msg-001",
+                    "Idempotency-Key": "msg-001",
                 },
                 json={"content": secret_sms, "text": secret_sms, "sender": "AuthBank"},
             )
@@ -137,19 +137,26 @@ async def test_webhook_auth_fwrd_compat_dedup_and_log_hygiene(
             assert r2.json()["status"] == "duplicate"
             assert r2.json()["id"] == body1["id"]
 
-            # Fwrd payload without sender (default Fwrd setting) via X-Webhook-Token
+            # Apple Shortcuts payload (text + sender, no content, no Idempotency-Key)
             r3 = await client.post(
                 "/webhook",
-                headers={
-                    "X-Webhook-Token": WEBHOOK_TOKEN,
-                    "Idempotency-Key": "fwrd-msg-002",
-                },
+                headers={"X-Webhook-Token": WEBHOOK_TOKEN},
                 json={
-                    "content": "Courier arrives at 15:00",
                     "text": "Courier arrives at 15:00",
+                    "sender": "Delivery",
                 },
             )
             assert r3.status_code == 201
+            r3_dup = await client.post(
+                "/webhook",
+                headers={"X-Webhook-Token": WEBHOOK_TOKEN},
+                json={
+                    "text": "Courier arrives at 15:00",
+                    "sender": "Delivery",
+                },
+            )
+            assert r3_dup.status_code == 200
+            assert r3_dup.json()["status"] == "duplicate"
 
     # Technical logs must never contain SMS text, senders, or auth secrets
     logs = caplog.text

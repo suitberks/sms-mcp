@@ -9,7 +9,7 @@ CREATE TABLE IF NOT EXISTS messages (
     text TEXT NOT NULL,
     redacted INTEGER NOT NULL DEFAULT 0,
     received_at TEXT NOT NULL,
-    source TEXT NOT NULL DEFAULT 'fwrd'
+    source TEXT NOT NULL DEFAULT 'webhook'
 );
 
 CREATE INDEX IF NOT EXISTS idx_messages_received_at
